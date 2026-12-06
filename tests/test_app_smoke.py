@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -14,7 +15,12 @@ from dataset_hub.cli import app as cli_app
 from dataset_hub.services.datasets import load_crypto_market, load_exam_statistics, load_fuel_prices
 from dataset_hub.services.live_crypto import LiveCryptoResult
 
-runner = CliRunner()
+runner = CliRunner(env={"NO_COLOR": "1", "TERM": "dumb"})
+ANSI_ESCAPE_RE = re.compile(r"\x1b\[[0-9;]*m")
+
+
+def _plain(text: str) -> str:
+    return ANSI_ESCAPE_RE.sub("", text)
 
 
 def test_app_helpers_smoke() -> None:
@@ -62,17 +68,18 @@ def test_app_helpers_smoke() -> None:
 def test_cli_help_and_version() -> None:
     res_help = runner.invoke(cli_app, ["--help"])
     assert res_help.exit_code == 0
-    assert "run" in res_help.stdout
-    assert "summary" in res_help.stdout
-    assert "export" in res_help.stdout
+    help_out = _plain(res_help.stdout)
+    assert "run" in help_out
+    assert "summary" in help_out
+    assert "export" in help_out
 
     res_run_help = runner.invoke(cli_app, ["run", "--help"])
     assert res_run_help.exit_code == 0
-    assert "--port" in res_run_help.stdout
+    assert "--port" in _plain(res_run_help.stdout)
 
     res_ver = runner.invoke(cli_app, ["version"])
     assert res_ver.exit_code == 0
-    assert "dataset-hub" in res_ver.stdout
+    assert "dataset-hub" in _plain(res_ver.stdout)
 
 
 def test_cli_summary_all_datasets() -> None:
